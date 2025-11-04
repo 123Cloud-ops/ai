@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tracker.mapper.JobMapper">
+    
+    <resultMap id="JobResultMap" type="com.example.tracker.entity.Job">
+        <id column="id" property="id"/>
+        <result column="company_name" property="companyName"/>
+        <result column="job_name" property="jobName"/>
+        <result column="salary" property="salary"/>
+        <result column="requirements" property="requirements"/>
+        <result column="location" property="location"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <!-- 添加岗位 -->
+    <insert id="insertJob" parameterType="com.example.tracker.entity.Job" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO job (company_name, job_name, salary, requirements, location, create_time, update_time)
+        VALUES (#{companyName}, #{jobName}, #{salary}, #{requirements}, #{location}, NOW(), NOW())
+    </insert>
+    
+    <!-- 删除岗位 -->
+    <delete id="deleteJob" parameterType="java.lang.Integer">
+        DELETE FROM job WHERE id = #{id}
+    </delete>
+    
+    <!-- 更新岗位 - 动态更新非空字段 -->
+    <update id="updateJob" parameterType="com.example.tracker.entity.Job">
+        UPDATE job
+        <set>
+            <if test="companyName != null and companyName != ''">
+                company_name = #{companyName},
+            </if>
+            <if test="jobName != null and jobName != ''">
+                job_name = #{jobName},
+            </if>
+            <if test="salary != null and salary != ''">
+                salary = #{salary},
+            </if>
+            <if test="requirements != null and requirements != ''">
+                requirements = #{requirements},
+            </if>
+            <if test="location != null and location != ''">
+                location = #{location},
+            </if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID查询岗位 -->
+    <select id="selectJobById" parameterType="java.lang.Integer" resultMap="JobResultMap">
+        SELECT * FROM job WHERE id = #{id}
+    </select>
+    
+    <!-- 查询所有岗位 -->
+    <select id="selectAllJobs" resultMap="JobResultMap">
+        SELECT * FROM job ORDER BY create_time DESC
+    </select>
+    
+    <!-- 条件查询岗位 -->
+    <select id="selectJobsByCondition" parameterType="java.util.Map" resultMap="JobResultMap">
+        SELECT * FROM job
+        <where>
+            <if test="companyName != null and companyName != ''">
+                AND company_name LIKE CONCAT('%', #{companyName}, '%')
+            </if>
+            <if test="jobName != null and jobName != ''">
+                AND job_name LIKE CONCAT('%', #{jobName}, '%')
+            </if>
+            <if test="location != null and location != ''">
+                AND location LIKE CONCAT('%', #{location}, '%')
+            </if>
+            <if test="salary != null and salary != ''">
+                AND salary LIKE CONCAT('%', #{salary}, '%')
+            </if>
+            <!-- 筛选条件 - 完全匹配 -->
+            <if test="filterCompany != null and filterCompany != ''">
+                AND company_name = #{filterCompany}
+            </if>
+            <if test="filterLocation != null and filterLocation != ''">
+                AND location = #{filterLocation}
+            </if>
+            <if test="filterSalary != null and filterSalary != ''">
+                AND salary = #{filterSalary}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+</mapper>

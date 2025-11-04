@@ -1,0 +1,105 @@
+@startuml
+skinparam class {
+    BackgroundColor White
+    BorderColor Black
+    ArrowColor Black
+    FontSize 13
+}
+
+title 抽象工厂模式 - 肤色与性别产品等级结构
+
+!define interface class
+!define abstract class
+
+' 分组显示
+package "抽象产品" {
+  interface Human {
+    + getSkinColor(): String
+    + speak(): void
+    + getGender(): String
+  }
+
+  interface Male {
+    + beard(): void
+  }
+
+  interface Female {
+    + makeup(): void
+  }
+}
+
+package "具体产品" {
+  class YellowMale
+  class YellowFemale
+  class BlackMale
+  class BlackFemale
+  class WhiteMale
+  class WhiteFemale
+}
+
+package "抽象工厂" {
+  interface HumanFactory {
+    + createMale(): Male
+    + createFemale(): Female
+  }
+}
+
+package "具体工厂" {
+  class YellowHumanFactory
+  class BlackHumanFactory
+  class WhiteHumanFactory
+}
+
+' 关系定义
+Human <|-- Male
+Human <|-- Female
+
+Male <|-- YellowMale
+Male <|-- BlackMale
+Male <|-- WhiteMale
+
+Female <|-- YellowFemale
+Female <|-- BlackFemale
+Female <|-- WhiteFemale
+
+HumanFactory <|-- YellowHumanFactory
+HumanFactory <|-- BlackHumanFactory
+HumanFactory <|-- WhiteHumanFactory
+
+YellowHumanFactory --> YellowMale : creates
+YellowHumanFactory --> YellowFemale : creates
+
+BlackHumanFactory --> BlackMale : creates
+BlackHumanFactory --> BlackFemale : creates
+
+WhiteHumanFactory --> WhiteMale : creates
+WhiteHumanFactory --> WhiteFemale : creates
+
+' 注释
+note top of Human
+  抽象产品主接口
+  定义人类的公共方法
+end note
+
+note top of HumanFactory
+  抽象工厂接口
+  按肤色划分的工厂体系
+end note
+
+' 显示二维关系图结构
+note bottom of HumanFactory
+  等级结构图对应关系:
+  
+  肤色 ↑
+       |
+    黄 | YellowFemale | YellowMale
+       |
+    黑 | BlackFemale  | BlackMale
+       |
+    白 | WhiteFemale  | WhiteMale
+       |
+       └────────────────→ 性别
+              女        男
+end note
+
+@enduml

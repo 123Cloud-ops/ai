@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT岗位求职记录系统</title>
+    <link href="https://fastly.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://fastly.jsdelivr.net/npm/axios@1.6.2/dist/axios.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8f9fa;
+            padding-top: 60px; /* 为顶部提示留空间 */
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .card {
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .card-header {
+            background-color: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background-color: #667eea;
+            border-color: #667eea;
+        }
+        .btn-primary:hover {
+            background-color: #5a67d8;
+            border-color: #5a67d8;
+        }
+        .btn-danger {
+            background-color: #e53e3e;
+            border-color: #e53e3e;
+        }
+        .btn-danger:hover {
+            background-color: #c53030;
+            border-color: #c53030;
+        }
+        .btn-info {
+            background-color: #3182ce;
+            border-color: #3182ce;
+        }
+        .btn-info:hover {
+            background-color: #2c5aa0;
+            border-color: #2c5aa0;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .badge {
+            font-size: 0.875rem;
+            padding: 0.5rem 0.75rem;
+        }
+        .requirements {
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        /* 顶部消息提示样式 */
+        .message-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            z-index: 10000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        .message-toast.show {
+            opacity: 1;
+        }
+        .message-success {
+            background-color: #28a745;
+        }
+        .message-error {
+            background-color: #dc3545;
+        }
+        .message-info {
+            background-color: #17a2b8;
+        }
+        /* 可编辑字段的样式 */
+        .editable-field {
+            padding: 8px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+        .editable-field:hover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+            cursor: text;
+        }
+        .editable-field input,
+        .editable-field textarea {
+            width: 100%;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            padding: 6px 12px;
+        }
+        .editable-field textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .table-responsive {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .action-buttons .btn {
+            margin-right: 5px;
+        }
+        .search-form {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header text-center">
+        <!-- 顶部消息提示 -->
+    <div id="messageToast" class="message-toast"></div>
+
+    <div class="container">
+            <h1 class="display-4">IT岗位求职记录系统</h1>
+            <p class="lead">记录和管理适合自己的IT岗位信息</p>
+        <p class="lead">20234400马子熠</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 搜索和添加表单 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="search-form">
+                    <div class="row mb-3">
+                            <div class="col-md-4 mb-3">
+                                <select id="filter-company" class="form-select">
+                                    <option value="">全部企业</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <select id="filter-location" class="form-select">
+                                    <option value="">全部地点</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <select id="filter-salary" class="form-select">
+                                    <option value="">全部薪资</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <input type="text" id="search-company" class="form-control" placeholder="企业名称">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <input type="text" id="search-job" class="form-control" placeholder="岗位名称">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <input type="text" id="search-location" class="form-control" placeholder="工作地点">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="input-group">
+                                    <button class="btn btn-primary w-100" onclick="searchJobs()">
+                                        <i class="bi bi-search"></i> 搜索岗位
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    <div class="text-end">
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addJobModal">
+                            <i class="bi bi-plus-circle"></i> 添加岗位
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+            <!-- 岗位列表 - 卡片式布局 -->
+            <div class="card">
+                <div class="card-header">岗位列表</div>
+                <div class="card-body">
+                    <div class="row" id="job-list">
+                        <!-- 岗位卡片将通过JavaScript动态生成 -->
+                    </div>
+                    <div id="no-data" class="text-center py-5 text-muted" style="display: none;">
+                        暂无数据
+                    </div>
+                </div>
+            </div>
+    </div>
+
+    <!-- 添加岗位模态框 -->
+    <div class="modal fade" id="addJobModal" tabindex="-1" aria-labelledby="addJobModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addJobModalLabel">添加岗位信息</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addJobForm">
+                        <div class="mb-3">
+                            <label for="companyName" class="form-label">企业名称</label>
+                            <input type="text" class="form-control" id="companyName" name="companyName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="jobName" class="form-label">岗位名称</label>
+                            <input type="text" class="form-control" id="jobName" name="jobName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="salary" class="form-label">薪资</label>
+                            <input type="text" class="form-control" id="salary" name="salary" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="location" class="form-label">工作地点</label>
+                            <input type="text" class="form-control" id="location" name="location">
+                        </div>
+                        <div class="mb-3">
+                            <label for="requirements" class="form-label">具体要求</label>
+                            <textarea class="form-control" id="requirements" name="requirements" rows="4"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddJob()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- 详情/编辑岗位模态框 -->
+    <div class="modal fade" id="detailJobModal" tabindex="-1" aria-labelledby="detailJobModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detailJobModalLabel">岗位详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="detail-id">
+                    <div class="row">
+                        <div class="col-md-6">
+
+                            <p>
+                                <strong>企业名称:</strong>
+                                <div class="editable-field" data-field="companyName" onclick="makeFieldEditable(this)">
+                                    <div id="detail-companyName"></div>
+                                </div>
+                            </p>
+                            <p>
+                                <strong>岗位名称:</strong>
+                                <div class="editable-field" data-field="jobName" onclick="makeFieldEditable(this)">
+                                    <div id="detail-jobName"></div>
+                                </div>
+                            </p>
+                            <p>
+                                <strong>薪资:</strong>
+                                <div class="editable-field" data-field="salary" onclick="makeFieldEditable(this)">
+                                    <div id="detail-salary"></div>
+                                </div>
+                            </p>
+                            <p>
+                                <strong>工作地点:</strong>
+                                <div class="editable-field" data-field="location" onclick="makeFieldEditable(this)">
+                                    <div id="detail-location"></div>
+                                </div>
+                            </p>
+                            <p><strong>创建时间:</strong> <span id="detail-createTime"></span></p>
+                            <p><strong>更新时间:</strong> <span id="detail-updateTime"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p>
+                                <strong>具体要求:</strong>
+                                <div class="editable-field" data-field="requirements" onclick="makeFieldEditable(this, true)">
+                                    <div id="detail-requirements" style="min-height: 80px;"></div>
+                                </div>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script>
+        // 初始化图标
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            loadJobs();
+            loadFilterOptions();
+        });
+        
+        // 加载筛选选项
+        function loadFilterOptions() {
+            // 获取所有岗位数据来提取筛选条件
+            axios.get('/api/jobs')
+                .then(function (response) {
+                    const jobs = response.data.data;
+                    
+                    // 提取唯一值
+                    const companies = new Set();
+                    const locations = new Set();
+                    const salaries = new Set();
+                    
+                    jobs.forEach(job => {
+                        if (job.companyName) companies.add(job.companyName);
+                        if (job.location) locations.add(job.location);
+                        if (job.salary) salaries.add(job.salary);
+                    });
+                    
+                    // 填充企业筛选下拉框
+                    const companySelect = document.getElementById('filter-company');
+                    companySelect.innerHTML = '<option value="">全部企业</option>';
+                    Array.from(companies).forEach(company => {
+                        const option = document.createElement('option');
+                        option.value = company;
+                        option.textContent = company;
+                        companySelect.appendChild(option);
+                    });
+                    
+                    // 填充地点筛选下拉框
+                    const locationSelect = document.getElementById('filter-location');
+                    locationSelect.innerHTML = '<option value="">全部地点</option>';
+                    Array.from(locations).forEach(location => {
+                        const option = document.createElement('option');
+                        option.value = location;
+                        option.textContent = location;
+                        locationSelect.appendChild(option);
+                    });
+                    
+                    // 填充薪资筛选下拉框
+                    const salarySelect = document.getElementById('filter-salary');
+                    salarySelect.innerHTML = '<option value="">全部薪资</option>';
+                    Array.from(salaries).forEach(salary => {
+                        const option = document.createElement('option');
+                        option.value = salary;
+                        option.textContent = salary;
+                        salarySelect.appendChild(option);
+                    });
+                    
+                    // 添加change事件监听器实现自动筛选
+                    companySelect.addEventListener('change', function() {
+                        applyFilters();
+                    });
+                    
+                    locationSelect.addEventListener('change', function() {
+                        applyFilters();
+                    });
+                    
+                    salarySelect.addEventListener('change', function() {
+                        applyFilters();
+                    });
+                })
+                .catch(function (error) {
+                    console.error('加载筛选选项失败:', error);
+                });
+        }
+        
+        // 应用筛选条件
+        function applyFilters() {
+            searchJobs();
+        }
+
+        // 加载所有岗位 - 卡片式布局
+        function loadJobs() {
+            axios.get('/api/jobs')
+                .then(function (response) {
+                    const jobs = response.data.data;
+                    const jobList = document.getElementById('job-list');
+                    const noData = document.getElementById('no-data');
+                    
+                    jobList.innerHTML = '';
+                    
+                    if (jobs.length === 0) {
+                        noData.style.display = 'block';
+                    } else {
+                        noData.style.display = 'none';
+                        // 按照id字段大小排序
+                        jobs.sort((a, b) => a.id - b.id);
+                        jobs.forEach((job, index) => {
+                            // 截取岗位要求前10个字
+                            const shortRequirements = job.requirements ? job.requirements.substring(0, 10) + (job.requirements.length > 10 ? '...' : '') : '';
+                            
+                            const card = document.createElement('div');
+                            card.className = 'col-md-3 mb-4'; // 4列布局，响应式
+                            card.innerHTML = `
+                                <div class="card position-relative" style="height: 200px; width: 100%; cursor: pointer;" onclick="viewJob(${job.id})">
+                                    <!-- 删除按钮 - 红色叉号 -->
+                                    <button class="position-absolute top-0 right-0 m-2 btn btn-danger rounded-circle p-1" 
+                                            onclick="event.stopPropagation(); deleteJob(${job.id})" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; z-index: 10; cursor: pointer;">
+                                        <span style="font-size: 16px; line-height: 1;">&times;</span>
+                                    </button>
+                                    
+                                    <div class="card-body" style="padding-top: 40px;">
+                                        <h5 class="card-title text-primary mb-1">${job.companyName}</h5>
+                                        <h6 class="card-subtitle text-secondary mb-2">${job.jobName}</h6>
+                                        <p class="card-text text-success mb-2"><strong>${job.salary}</strong></p>
+                                        <p class="card-text text-muted mb-2"><small>${job.location || '-'}</small></p>
+                                        <p class="card-text text-secondary"><small>要求: ${shortRequirements}</small></p>
+                                    </div>
+                                    <div class="card-footer bg-light text-center">
+                                        <span class="text-info">点击卡片查看详情</span>
+                                    </div>
+                                </div>
+                            `;
+                            jobList.appendChild(card);
+                        });
+                    }
+                })
+                .catch(function (error) {
+                    console.error('加载岗位失败:', error);
+                    alert('加载岗位失败，请稍后重试');
+                });
+        }
+
+        // 搜索岗位
+        function searchJobs() {
+            const companyName = document.getElementById('search-company').value;
+            const jobName = document.getElementById('search-job').value;
+            const location = document.getElementById('search-location').value;
+            
+            // 获取筛选条件
+            const filterCompany = document.getElementById('filter-company').value;
+            const filterLocation = document.getElementById('filter-location').value;
+            const filterSalary = document.getElementById('filter-salary').value;
+            
+            axios.get('/api/jobs/search', {
+                params: {
+                    companyName: companyName,
+                    jobName: jobName,
+                    location: location,
+                    filterCompany: filterCompany,
+                    filterLocation: filterLocation,
+                    filterSalary: filterSalary
+                }
+            })
+            .then(function (response) {
+                const jobs = response.data.data;
+                const jobList = document.getElementById('job-list');
+                const noData = document.getElementById('no-data');
+                
+                jobList.innerHTML = '';
+                
+                if (jobs.length === 0) {
+                    noData.style.display = 'block';
+                } else {
+                    noData.style.display = 'none';
+                    // 按照id字段大小排序
+                    jobs.sort((a, b) => a.id - b.id);
+                    jobs.forEach((job, index) => {
+                        // 截取岗位要求前10个字
+                        const shortRequirements = job.requirements ? job.requirements.substring(0, 10) + (job.requirements.length > 10 ? '...' : '') : '';
+                        
+                        const card = document.createElement('div');
+                        card.className = 'col-md-3 mb-4'; // 4列布局，响应式
+                        card.innerHTML = `
+                            <div class="card position-relative" style="height: 200px; width: 100%; cursor: pointer;" onclick="viewJob(${job.id})">
+                                    <!-- 删除按钮 - 红色叉号 -->
+                                    <button class="position-absolute top-0 right-0 m-2 btn btn-danger rounded-circle p-1" 
+                                            onclick="event.stopPropagation(); deleteJob(${job.id})" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; z-index: 10; cursor: pointer;">
+                                        <span style="font-size: 16px; line-height: 1;">&times;</span>
+                                    </button>
+                                    
+                                    <div class="card-body" style="padding-top: 40px;">
+                                        <h5 class="card-title text-primary mb-1">${job.companyName}</h5>
+                                        <h6 class="card-subtitle text-secondary mb-2">${job.jobName}</h6>
+                                        <p class="card-text text-success mb-2"><strong>${job.salary}</strong></p>
+                                        <p class="card-text text-muted mb-2"><small>${job.location || '-'}</small></p>
+                                        <p class="card-text text-secondary"><small>要求: ${shortRequirements}</small></p>
+                                    </div>
+                                    <div class="card-footer bg-light text-center">
+                                        <span class="text-info">点击卡片查看详情</span>
+                                    </div>
+                            </div>
+                        `;
+                        jobList.appendChild(card);
+                    });
+                }
+            })
+            .catch(function (error) {
+                console.error('搜索岗位失败:', error);
+                alert('搜索岗位失败，请稍后重试');
+            });
+        }
+
+        // 显示顶部消息提示
+        function showMessage(message, type = 'info') {
+            const toast = document.getElementById('messageToast');
+            toast.textContent = message;
+            toast.className = 'message-toast show message-' + type;
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                toast.className = 'message-toast';
+            }, 3000);
+        }
+
+        // 提交添加岗位
+        function submitAddJob() {
+            const form = document.getElementById('addJobForm');
+            const formData = new FormData(form);
+            const jobData = Object.fromEntries(formData.entries());
+            
+            axios.post('/api/jobs', jobData)
+                .then(function (response) {
+                    if (response.data.code === 200) {
+                        showMessage('添加成功', 'success');
+                        // 关闭模态框
+                        const addJobModal = bootstrap.Modal.getInstance(document.getElementById('addJobModal'));
+                        addJobModal.hide();
+                        // 清空表单
+                        form.reset();
+                        // 重新加载岗位列表和筛选选项
+                        loadJobs();
+                        loadFilterOptions();
+                    } else {
+                        showMessage('添加失败: ' + response.data.message, 'error');
+                    }
+                })
+                .catch(function (error) {
+                    console.error('添加岗位失败:', error);
+                    showMessage('添加岗位失败，请稍后重试', 'error');
+                });
+        }
+
+        // 查看岗位详情
+        function viewJob(id) {
+            axios.get(`/api/jobs/${id}`)
+                .then(function (response) {
+                    if (response.data.code === 200) {
+                        const job = response.data.data;
+                        document.getElementById('detail-id').value = job.id;
+                        document.getElementById('detail-companyName').textContent = job.companyName;
+                        document.getElementById('detail-jobName').textContent = job.jobName;
+                        document.getElementById('detail-salary').textContent = job.salary;
+                        document.getElementById('detail-location').textContent = job.location || '-';
+                        document.getElementById('detail-requirements').textContent = job.requirements || '-';
+                        document.getElementById('detail-createTime').textContent = formatDate(job.createTime);
+                        document.getElementById('detail-updateTime').textContent = formatDate(job.updateTime);
+                        
+                        // 显示模态框
+                        const detailJobModal = new bootstrap.Modal(document.getElementById('detailJobModal'));
+                        detailJobModal.show();
+                    } else {
+                        showMessage('获取岗位详情失败: ' + response.data.message, 'error');
+                    }
+                })
+                .catch(function (error) {
+                    console.error('获取岗位详情失败:', error);
+                    showMessage('获取岗位详情失败，请稍后重试', 'error');
+                });
+        }
+
+        // 使字段变为可编辑状态
+        function makeFieldEditable(element, isTextarea = false) {
+            const currentValue = element.querySelector('div[id^="detail-"]').textContent;
+            const fieldName = element.getAttribute('data-field');
+            
+            // 创建输入框
+            let input;
+            if (isTextarea) {
+                input = document.createElement('textarea');
+                input.value = currentValue === '-' ? '' : currentValue;
+                input.className = 'form-control';
+            } else {
+                input = document.createElement('input');
+                input.type = 'text';
+                input.value = currentValue === '-' ? '' : currentValue;
+                input.className = 'form-control';
+            }
+            
+            input.setAttribute('data-field', fieldName);
+            input.setAttribute('data-original-value', currentValue);
+            input.addEventListener('blur', handleFieldBlur);
+            
+            // 清除原有内容并添加输入框
+            element.innerHTML = '';
+            element.appendChild(input);
+            input.focus();
+        }
+
+        // 处理字段失焦事件
+        function handleFieldBlur(event) {
+            const input = event.target;
+            const fieldName = input.getAttribute('data-field');
+            const newValue = input.value.trim();
+            const container = input.parentElement;
+            const jobId = document.getElementById('detail-id').value;
+            const originalValue = input.getAttribute('data-original-value');
+            
+            // 如果值没变，直接显示原始值
+            if ((newValue === '' && originalValue === '-') || newValue === originalValue) {
+                container.innerHTML = `<div id="detail-${fieldName}">${originalValue}</div>`;
+                return;
+            }
+            
+            // 验证必填字段
+            if (newValue === '' && (fieldName === 'companyName' || fieldName === 'jobName' || fieldName === 'salary')) {
+                showMessage(`${getFieldDisplayName(fieldName)}不能为空`, 'error');
+                container.innerHTML = `<div id="detail-${fieldName}">${originalValue}</div>`;
+                return;
+            }
+            
+            // 保存修改 - 只发送一个字段的数据
+            const updateData = {};
+            
+            // 直接使用驼峰命名法作为字段名
+            updateData[fieldName] = newValue === '' ? null : newValue;
+            updateData.id = jobId; // 确保包含ID
+            
+            axios.put(`/api/jobs/${jobId}`, updateData)
+                .then(function (response) {
+                    if (response.data.code === 200) {
+                        showMessage('更新成功', 'success');
+                        // 更新显示的值
+                        container.innerHTML = `<div id="detail-${fieldName}">${newValue || '-'}</div>`;
+                        // 重新加载岗位列表和筛选选项
+                        loadJobs();
+                        loadFilterOptions();
+                    } else {
+                        showMessage('更新失败: ' + response.data.message, 'error');
+                        container.innerHTML = `<div id="detail-${fieldName}">${originalValue}</div>`;
+                    }
+                })
+                .catch(function (error) {
+                    console.error('更新岗位失败:', error);
+                    showMessage('更新失败，请稍后重试', 'error');
+                    container.innerHTML = `<div id="detail-${fieldName}">${originalValue}</div>`;
+                });
+        }
+        
+        // 获取字段的中文显示名称
+        function getFieldDisplayName(fieldName) {
+            const fieldMap = {
+                'companyName': '企业名称',
+                'jobName': '岗位名称',
+                'salary': '薪资',
+                'location': '工作地点',
+                'requirements': '具体要求'
+            };
+            return fieldMap[fieldName] || fieldName;
+        }
+
+        // 删除岗位
+        function deleteJob(id) {
+            if (confirm('确定要删除这个岗位吗？')) {
+                axios.delete(`/api/jobs/${id}`)
+                    .then(function (response) {
+                        if (response.data.code === 200) {
+                            showMessage('删除成功', 'success');
+                            loadJobs();
+                            loadFilterOptions();
+                        } else {
+                            showMessage('删除失败: ' + response.data.message, 'error');
+                        }
+                    })
+                    .catch(function (error) {
+                        console.error('删除岗位失败:', error);
+                        showMessage('删除岗位失败，请稍后重试', 'error');
+                    });
+            }
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+    </script>
+</body>
+</html>
